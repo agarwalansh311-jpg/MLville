@@ -1,0 +1,205 @@
+#include <Arduino.h>
+unsigned short treasury;
+unsigned char tax;
+unsigned char repression;
+unsigned short avg_anger;
+unsigned short avg_fear;
+unsigned short avg_happiness;
+unsigned short avg_food;
+unsigned short avg_age;
+unsigned char prez=0;
+unsigned long long timer=0;
+class person {
+  public:
+  unsigned short money;
+  unsigned char food=255;
+  unsigned char anger=0;
+  unsigned char fear=0;
+  unsigned char happiness=255;
+  unsigned char age=18;
+  unsigned char g_relations=0;
+  char weight[75]={};
+  person() { //use at start for random population
+    money=random()%256;
+    for (int i=0;i<sizeof(weight);i++) {
+      weight[i]=(random()%256)-128;
+    }
+  }
+  person(const person& p) {
+    money=p.money+(random()%21)-10;
+    happiness=p.happiness+(random()%21)-10;
+    food=p.food+(random()%21)-10;
+    anger=p.anger+(random()%21)-10;
+    fear=p.fear+(random()%21)-10;
+    for (int i=0;i<sizeof(weight);i++) {
+      weight[i]=p.weight[i]+(random()%21)-10;
+    }
+  }
+  void decide() {
+    unsigned char input[8]={money/256,food,anger,fear,happiness,age,50+tax,repression};
+    unsigned char hidden[6]={};
+    long out[3]={};
+    int w=0;
+    for (int h=0;h<6;h++) {
+      for (int i=0;i<8;i++) {
+        hidden[h]+=input[i]*weight[w];
+        w++;
+      }
+      hidden[h]+=weight[w]*128;
+      w++;
+    }
+    for (int o=0;o<3;o++) {
+      for (int h=0;h<6;h++) {
+        out[o]+=hidden[h]*weight[w];
+        w++;
+      }
+      out[o]+=weight[w]*128;
+      w++;
+    }
+    if (out[0]>0) { //go to work
+      money+=100;
+    }
+    if (out[1]>0) { //run for office
+      g_relations|=1;
+    }
+    if (out[2]>0) { //rebel
+      g_relations|=2;
+    }
+  }
+};
+class government:public person {
+  public:
+  government(person& p) {
+    age=p.age;
+    money=p.money;
+    food=p.food;
+    anger=p.anger;
+    fear=p.fear;
+    happiness=p.happiness;
+    for (int i=0;i<sizeof(weight);i++) {
+      weight[i]=p.weight[i];
+    }
+  }
+  void govern() {
+    unsigned char input[8]={treasury/256,avg_food,avg_anger,avg_fear,avg_happiness,avg_age,tax+50,repression};
+    unsigned char hidden[6]={};
+    long out[3]={};
+    int w=0;
+    for (int h=0;h<6;h++) {
+      for (int i=0;i<8;i++) {
+        hidden[h]+=input[i]*weight[w];
+        w++;
+      }
+      hidden[h]+=weight[w]*128;
+      w++;
+    }
+    for (int o=0;o<3;o++) {
+      for (int h=0;h<6;h++) {
+        out[o]+=hidden[h]*weight[w];
+        w++;
+      }
+      out[o]+=weight[w]*128;
+      w++;
+    }
+    if (out[0]>1L<<17 || out[0]<-(1L<<17)) { //people want to go to work/low treasury
+      tax+=5*out[0]/abs(out[0]);
+    }
+    if (out[2]>0) { //people want to rebel
+      repression+=10;
+    } else if(repression>100) {
+      repression-=10;
+    }
+  }
+};
+person pop[100];
+int Elect() {
+  int votes[100]={0};
+  char winner=0;
+  for (int i=0; i<100; i++) {
+    char best=0;
+    int j;
+    unsigned long least_sum=~0LL;
+    for (j=0; j<100; j++) {
+      if (!(pop[j].g_relations&1)) continue;
+      unsigned long sum=0;
+      for (int w=0; w<75; w++) {
+        sum+=abs((int)pop[j].weight[w]-(int)pop[i].weight[w]);
+      }
+      if (sum<least_sum) {
+        least_sum=sum;
+        best=j;
+      }
+    }
+    votes[best]++;
+  }
+  for (int i=0; i<100; i++) {
+    pop[i].g_relations&=~1;
+    if (votes[i]>votes[winner]) {
+      winner=i;
+    }
+  }
+  return winner;
+}
+void tick() {
+  avg_anger=0;
+  avg_fear=0;
+  avg_happiness=0;
+  avg_food=0;
+  avg_age=0;
+  int rnd=random()%365;
+  unsigned char rebellion=0;
+  government president=government(pop[prez]);
+  for (int i=0;i<100;i++) {
+    avg_anger+=pop[i].anger;
+    avg_fear+=pop[i].fear;
+    avg_happiness+=pop[i].happiness;
+    avg_food+=pop[i].food;
+    avg_age+=pop[i].age;
+    if (treasury>200+repression*20) {
+      treasury-=200+repression*20;
+    } else {
+      pop[prez].age=101;
+      prez=Elect();
+    }
+    if (pop[i].age>101 || pop[i].food<=0 || pop[i].happiness<=0) {
+      pop[i]=person(pop[random()%100]);
+    }
+    pop[i].decide();
+    rebellion+=pop[i].g_relations&2;
+    if (rnd==0) {
+      pop[i].age++;
+    }
+    pop[i].food-=5;
+  }
+  avg_anger/=100;
+  avg_fear/=100;
+  avg_happiness/=100;
+  avg_food/=100;
+  avg_age/=100;
+  if (rebellion>50) {
+    pop[prez].age=101;
+    prez=Elect();
+  }
+  if (millis()-timer>=86400000ULL) {
+    timer=millis();
+    prez=Elect();
+  }
+  president.govern();
+}
+void setup() {
+  Serial.begin(115200);
+  // put your setup code here, to run once:
+  for (int i=0;i<100;i++) {
+    pop[i]=person();
+  }
+}
+
+void loop() {
+  tick();
+  // put your main code here, to run repeatedly:
+}
+
+// put function definitions here:
+int myFunction(int x, int y) {
+  return x + y;
+}

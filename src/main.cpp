@@ -26,13 +26,13 @@ class person {
     }
   }
   person(const person& p) {
-    money=p.money+(random()%21)-10;
-    happiness=p.happiness+(random()%21)-10;
-    food=p.food+(random()%21)-10;
-    anger=p.anger+(random()%21)-10;
-    fear=p.fear+(random()%21)-10;
+    money=constrain(p.money+(random()%21)-10,0,256*256-1);
+    happiness=constrain(p.happiness+(random()%21)-10,0,255);
+    food=constrain(p.food+(random()%21)-10,0,255);
+    anger=constrain(p.anger+(random()%21)-10,0,255);
+    fear=constrain(p.fear+(random()%21)-10,0,255);
     for (int i=0;i<sizeof(weight);i++) {
-      weight[i]=p.weight[i]+(random()%21)-10;
+      weight[i]=constrain(p.weight[i]+(random()%21)-10,-128,127);
     }
   }
   void decide() {
@@ -169,7 +169,7 @@ void tick() {
     if (rnd==0) {
       pop[i].age++;
     }
-    pop[i].food-=5;
+    pop[i].food=constrain(pop[i].food-5,0,255);
   }
   avg_anger/=100;
   avg_fear/=100;
@@ -185,6 +185,14 @@ void tick() {
     prez=Elect();
   }
   president.govern();
+  Serial.print("treasury: "); Serial.println(treasury);
+  Serial.print("tax: "); Serial.println(tax);
+  Serial.print("repression: "); Serial.println(repression);
+  Serial.print("avg_anger: "); Serial.println(avg_anger);
+  Serial.print("avg_fear: "); Serial.println(avg_fear);
+  Serial.print("avg_happiness: "); Serial.println(avg_happiness);
+  Serial.print("avg_food: "); Serial.println(avg_food);
+  Serial.print("avg_age: "); Serial.println(avg_age);
 }
 void setup() {
   Serial.begin(115200);
@@ -197,9 +205,4 @@ void setup() {
 void loop() {
   tick();
   // put your main code here, to run repeatedly:
-}
-
-// put function definitions here:
-int myFunction(int x, int y) {
-  return x + y;
 }

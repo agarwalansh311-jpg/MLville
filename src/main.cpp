@@ -64,6 +64,8 @@ class person {
     }
     if (out[2]>0) { //rebel
       g_relations|=2;
+    } else {
+      g_relations&=~2;
     }
   }
 };
@@ -102,12 +104,12 @@ class government:public person {
       w++;
     }
     if (out[0]>1L<<17 || out[0]<-(1L<<17)) { //people want to go to work/low treasury
-      tax+=5*out[0]/abs(out[0]);
+      tax=constrain(tax+5*out[0]/abs(out[0]),0,255);
     }
     if (out[2]>0) { //people want to rebel
-      repression+=10;
+      repression=constrain(repression+10,0,255);
     } else if(repression>100) {
-      repression-=10;
+      repression=constrain(repression-10,0,255);
     }
   }
 };
@@ -148,24 +150,28 @@ void tick() {
   avg_age=0;
   int rnd=random()%365;
   unsigned char rebellion=0;
-  government president=government(pop[prez]);
+  if (treasury>200+repression*20) {
+    treasury-=200+repression*20;
+  } else {
+    pop[prez].age=101;
+    prez=Elect();
+  }
   for (int i=0;i<100;i++) {
     avg_anger+=pop[i].anger;
     avg_fear+=pop[i].fear;
     avg_happiness+=pop[i].happiness;
     avg_food+=pop[i].food;
     avg_age+=pop[i].age;
-    if (treasury>200+repression*20) {
-      treasury-=200+repression*20;
-    } else {
-      pop[prez].age=101;
-      prez=Elect();
+    if (pop[i].food<=5 && pop[i].money>50+tax) {
+      pop[i].money-=50+tax;
+      pop[i].food+=25;
+      treasury+=tax;
     }
-    if (pop[i].age>101 || pop[i].food<=0 || pop[i].happiness<=0) {
+    if (pop[i].age>=100 || pop[i].food<=0 || pop[i].happiness<=0) {
       pop[i]=person(pop[random()%100]);
     }
     pop[i].decide();
-    rebellion+=pop[i].g_relations&2;
+    rebellion+=(pop[i].g_relations&2)/2;
     if (rnd==0) {
       pop[i].age++;
     }
@@ -200,6 +206,7 @@ void tick() {
     timer=millis();
     prez=Elect();
   }
+  government president=government(pop[prez]);
   president.govern();
   Serial.print("treasury: "); Serial.println(treasury);
   Serial.print("tax: "); Serial.println(tax);

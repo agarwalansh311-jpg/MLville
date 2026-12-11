@@ -1,0 +1,7 @@
+The code is meant to be a simulation of a small 'country'.
+It has 100 'citizens'.
+Each citizen is 84 bytes in size and has 17 neurons.
+Good size for ESP32 boards as only 8.4KB RAM.
+This is my first attempt at using and training neural networks.
+Inspired by microcontroland.
+More features such as comments and a serial output coming soon.

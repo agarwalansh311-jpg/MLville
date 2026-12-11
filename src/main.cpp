@@ -1,7 +1,7 @@
 #include <Arduino.h>
-unsigned short treasury;
-unsigned char tax;
-unsigned char repression;
+unsigned short treasury=2000;
+unsigned char tax=20;
+unsigned char repression=0;
 unsigned short avg_anger;
 unsigned short avg_fear;
 unsigned short avg_happiness;
@@ -168,6 +168,22 @@ void tick() {
     rebellion+=pop[i].g_relations&2;
     if (rnd==0) {
       pop[i].age++;
+    }
+    if (repression>100) {
+      pop[i].fear=constrain(pop[i].fear+5,0,255);
+      pop[i].anger=constrain(pop[i].anger+5,0,255);
+    }
+    if (tax>30) {
+      pop[i].anger=constrain(pop[i].anger+5,0,255);
+      pop[i].happiness=constrain(pop[i].happiness-5,0,255);
+    }
+    if (pop[i].happiness>150) {
+      pop[i].anger=constrain(pop[i].anger-5,0,255);
+      pop[i].fear=constrain(pop[i].fear-5,0,255);
+    }
+    if (pop[i].money>1000) {
+      pop[i].happiness=constrain(pop[i].happiness+5,0,255);
+      pop[i].fear=constrain(pop[i].fear-5,0,255);
     }
     pop[i].food=constrain(pop[i].food-5,0,255);
   }

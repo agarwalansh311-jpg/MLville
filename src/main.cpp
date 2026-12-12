@@ -115,6 +115,7 @@ class government:public person {
 };
 person pop[100];
 int votes[100]={0};
+unsigned long long tickcount=0;
 int Elect() {
   memset(votes,0,sizeof(votes));
   char winner=0;
@@ -179,8 +180,9 @@ void tick() {
     if (repression>100) {
       pop[i].fear=constrain(pop[i].fear+5,0,255);
       pop[i].anger=constrain(pop[i].anger+5,0,255);
+      pop[i].happiness=constrain(pop[i].happiness-5,0,255);
     }
-    if (tax>30) {
+    if (tax>25) {
       pop[i].anger=constrain(pop[i].anger+5,0,255);
       pop[i].happiness=constrain(pop[i].happiness-5,0,255);
     }
@@ -209,6 +211,8 @@ void tick() {
   }
   government president=government(pop[prez]);
   president.govern();
+  if (tickcount%1000==0) {
+  Serial.print("tick: "); Serial.println(tickcount);
   Serial.print("treasury: "); Serial.println(treasury);
   Serial.print("tax: "); Serial.println(tax);
   Serial.print("repression: "); Serial.println(repression);
@@ -217,6 +221,9 @@ void tick() {
   Serial.print("avg_happiness: "); Serial.println(avg_happiness);
   Serial.print("avg_food: "); Serial.println(avg_food);
   Serial.print("avg_age: "); Serial.println(avg_age);
+  Serial.print("president: "); Serial.println(prez);
+  }
+  tickcount++;
 }
 void setup() {
   randomSeed(esp_random());

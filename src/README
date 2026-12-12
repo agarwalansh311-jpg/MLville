@@ -1,13 +1,16 @@
 The code is meant to be a simulation of a small 'country'.
 It has 100 'citizens'.
-Each citizen is 84 bytes in size and has 17 neurons.
+Each citizen is 84 bytes in size and has 17 neurons with 1 hidden layer.
 Good size for ESP32 boards as only 8.4KB RAM.
+Can be scaled up to 1000 citizens if required. (84KB RAM)
 This is my first attempt at using and training neural networks.
 Inspired by microcontroland.
-More features such as comments coming soon.
+More features such as comments and saved weights in flash coming soon.
 Serial output to show the treasury and average values.
-Changes to fear, happiness, and anger are caused by money, repression, and tax values
+Changes to fear, happiness, and anger are caused by money, repression, and tax values.
 The tax value is similar to VAT instead of income tax, it is added to the price of food.
-The classes government and person are for the neural networks to make decisions
+The classes government and person are for the neural networks to make decisions.
 age=101 is similar to death, you will see it when a rebellion is triggered or when food is 0.
 First working version.
+Expect a trained population by 100,000 ticks.
+Slight issue taking place where the president is always number 0. Might be caused by lack of candidates.

@@ -10,3 +10,4 @@ Changes to fear, happiness, and anger are caused by money, repression, and tax v
 The tax value is similar to VAT instead of income tax, it is added to the price of food.
 The classes government and person are for the neural networks to make decisions
 age=101 is similar to death, you will see it when a rebellion is triggered or when food is 0.
+First working version.

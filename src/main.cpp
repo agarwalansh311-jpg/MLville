@@ -18,7 +18,7 @@ class person {
   unsigned char happiness=255;
   unsigned char age=18;
   unsigned char g_relations=0;
-  char weight[75]={};
+  signed char weight[75]={};
   person() { //use at start for random population
     money=random()%256;
     for (int i=0;i<sizeof(weight);i++) {
@@ -36,7 +36,7 @@ class person {
     }
   }
   void decide() {
-    unsigned char input[8]={money/256,food,anger,fear,happiness,age,50+tax,repression};
+    unsigned char input[8]={(unsigned char)money/256,food,anger,fear,happiness,age,(unsigned char)50+tax,repression};
     unsigned char hidden[6]={};
     long out[3]={};
     int w=0;
@@ -83,7 +83,7 @@ class government:public person {
     }
   }
   void govern() {
-    unsigned char input[8]={treasury/256,avg_food,avg_anger,avg_fear,avg_happiness,avg_age,tax+50,repression};
+    unsigned char input[8]={(unsigned char)treasury/256,avg_food,avg_anger,avg_fear,avg_happiness,avg_age,(unsigned char)tax+50,repression};
     unsigned char hidden[6]={};
     long out[3]={};
     int w=0;
@@ -109,13 +109,14 @@ class government:public person {
     if (out[2]>0) { //people want to rebel
       repression=constrain(repression+10,0,255);
     } else if(repression>100) {
-      repression=constrain(repression-10,0,255);
+      repression=constrain(repression-20,0,255);
     }
   }
 };
 person pop[100];
+int votes[100]={0};
 int Elect() {
-  int votes[100]={0};
+  memset(votes,0,sizeof(votes));
   char winner=0;
   for (int i=0; i<100; i++) {
     char best=0;
@@ -218,6 +219,7 @@ void tick() {
   Serial.print("avg_age: "); Serial.println(avg_age);
 }
 void setup() {
+  randomSeed(esp_random());
   Serial.begin(115200);
   // put your setup code here, to run once:
   for (int i=0;i<100;i++) {

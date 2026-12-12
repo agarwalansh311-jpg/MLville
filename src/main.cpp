@@ -1,5 +1,12 @@
 #include <Arduino.h>
 unsigned short treasury=2000;
+unsigned long money_supply=50000;
+unsigned short food_supply=1000;
+unsigned short wants_supply=500;
+unsigned short wants_wage=money_supply/50;
+unsigned short food_wage=money_supply/100;
+unsigned short wants_price=(wants_supply!=0 ? 100000/wants_supply : ~0);
+unsigned short food_price=(food_supply!=0 ? 50000/food_supply : ~0);
 unsigned char tax=20;
 unsigned char repression=0;
 unsigned short avg_anger;
@@ -18,7 +25,7 @@ class person {
   unsigned char happiness=255;
   unsigned char age=18;
   unsigned char g_relations=0;
-  signed char weight[75]={};
+  signed char weight[82]={};
   person() { //use at start for random population
     money=random()%256;
     for (int i=0;i<sizeof(weight);i++) {
@@ -36,9 +43,9 @@ class person {
     }
   }
   void decide() {
-    unsigned char input[8]={(unsigned char)money/256,food,anger,fear,happiness,age,(unsigned char)50+tax,repression};
+    unsigned char input[8]={(unsigned char)money/256,food,anger,fear,happiness,age,(unsigned char)constrain(food_price+tax,0,255),repression};
     unsigned char hidden[6]={};
-    long out[3]={};
+    long out[4]={};
     int w=0;
     for (int h=0;h<6;h++) {
       for (int i=0;i<8;i++) {
@@ -48,7 +55,7 @@ class person {
       hidden[h]+=weight[w]*128;
       w++;
     }
-    for (int o=0;o<3;o++) {
+    for (int o=0;o<4;o++) {
       for (int h=0;h<6;h++) {
         out[o]+=hidden[h]*weight[w];
         w++;
@@ -56,8 +63,14 @@ class person {
       out[o]+=weight[w]*128;
       w++;
     }
-    if (out[0]>0) { //go to work
-      money+=100;
+    if (out[0]>0 && money_supply>wants_wage) { //go to work
+      money=constrain(money+wants_wage,0,256*256-1);
+      wants_supply=constrain(wants_supply+5,0,256*256-1);
+      money_supply=constrain(money_supply-wants_wage,0,~0UL);
+    }else if (out[0]<0 && money_supply>food_wage) { //go to work for food
+      money=constrain(money+food_wage,0,256*256-1);
+      food_supply=constrain(food_supply+20,0,256*256-1);
+      money_supply=constrain(money_supply-food_wage,0,~0UL);
     }
     if (out[1]>0) { //run for office
       g_relations|=1;
@@ -66,6 +79,13 @@ class person {
       g_relations|=2;
     } else {
       g_relations&=~2;
+    }
+    if (out[3]>0 && money>wants_price+tax && wants_supply>5) {
+      wants_supply=constrain(wants_supply-5,0,256*256-1);
+      money=constrain(money-(wants_price+tax),0,256*256-1);
+      happiness=constrain(happiness+5,0,255);
+      treasury=constrain(treasury+tax,0,256*256-1);
+      money_supply=constrain(money_supply+wants_price,0,~0UL);
     }
   }
 };
@@ -83,9 +103,9 @@ class government:public person {
     }
   }
   void govern() {
-    unsigned char input[8]={(unsigned char)treasury/256,avg_food,avg_anger,avg_fear,avg_happiness,avg_age,(unsigned char)tax+50,repression};
+    unsigned char input[8]={(unsigned char)treasury/256,avg_food,avg_anger,avg_fear,avg_happiness,avg_age,(unsigned char)constrain(tax+food_price,0,255),repression};
     unsigned char hidden[6]={};
-    long out[3]={};
+    long out[4]={};
     int w=0;
     for (int h=0;h<6;h++) {
       for (int i=0;i<8;i++) {
@@ -95,7 +115,7 @@ class government:public person {
       hidden[h]+=weight[w]*128;
       w++;
     }
-    for (int o=0;o<3;o++) {
+    for (int o=0;o<4;o++) {
       for (int h=0;h<6;h++) {
         out[o]+=hidden[h]*weight[w];
         w++;
@@ -111,6 +131,10 @@ class government:public person {
     } else if(repression>100) {
       repression=constrain(repression-20,0,255);
     }
+    if (out[3]>0 && treasury>400) { //expansionary monetary policy
+      treasury=constrain(treasury-400,0,256*256-1);
+      money_supply=constrain(money_supply+400,0,~0UL);
+    }
   }
 };
 person pop[100];
@@ -122,11 +146,11 @@ int Elect() {
   for (int i=0; i<100; i++) {
     char best=0;
     int j;
-    unsigned long least_sum=~0LL;
+    unsigned long long least_sum=~0ULL;
     for (j=0; j<100; j++) {
       if (!(pop[j].g_relations&1)) continue;
       unsigned long sum=0;
-      for (int w=0; w<75; w++) {
+      for (int w=0; w<82; w++) {
         sum+=abs((int)pop[j].weight[w]-(int)pop[i].weight[w]);
       }
       if (sum<least_sum) {
@@ -145,6 +169,10 @@ int Elect() {
   return winner;
 }
 void tick() {
+  wants_wage=money_supply/50;
+  food_wage=money_supply/100;
+  wants_price=(wants_supply!=0 ? 100000/wants_supply : ~0);
+  food_price=(food_supply!=0 ? 50000/food_supply : ~0);
   avg_anger=0;
   avg_fear=0;
   avg_happiness=0;
@@ -152,8 +180,8 @@ void tick() {
   avg_age=0;
   int rnd=random()%365;
   unsigned char rebellion=0;
-  if (treasury>200+repression*20) {
-    treasury-=200+repression*20;
+  if (treasury>repression*20) {
+    treasury-=repression*20;
   } else {
     pop[prez].age=101;
     prez=Elect();
@@ -164,10 +192,12 @@ void tick() {
     avg_happiness+=pop[i].happiness;
     avg_food+=pop[i].food;
     avg_age+=pop[i].age;
-    if (pop[i].food<=5 && pop[i].money>50+tax) {
-      pop[i].money-=50+tax;
-      pop[i].food+=25;
+    if (pop[i].food<=5 && pop[i].money>food_price+tax && food_supply>25) {
+      pop[i].money-=food_price+tax;
+      pop[i].food=constrain(pop[i].food+25,0,255);
+      food_supply-=25;
       treasury+=tax;
+      money_supply=constrain(money_supply+food_price,0,~0UL);
     }
     if (pop[i].age>=100 || pop[i].food<=0 || pop[i].happiness<=0) {
       pop[i]=person(pop[random()%100]);
@@ -222,6 +252,9 @@ void tick() {
   Serial.print("avg_food: "); Serial.println(avg_food);
   Serial.print("avg_age: "); Serial.println(avg_age);
   Serial.print("president: "); Serial.println(prez);
+  Serial.print("money supply: "); Serial.println(money_supply);
+  Serial.print("food supply: "); Serial.println(food_supply);
+  Serial.print("wants supply: "); Serial.println(wants_supply);
   }
   tickcount++;
 }

@@ -16,3 +16,5 @@ Includes scarcity with a limited amount of money and food requiring production b
 People cannot produce both wants and needs (opportunity cost).
 Values have been tuned expect slow tick rate at the start due to random behavior but around 1-2 seconds per thousand ticks as you go past 50k ticks.
 My tests show that over time the production hits the ceiling with feeling at content values without being utopian.
+
+My results showed an average age hovering between 50 and 60, maximum production, a money supply with plenty of money (131k on my check), noone running for president, a tax rate of 20 and repression near 100, a happiness near 150 or 160, an anger and fear near 70, and a fluctuating treasury.

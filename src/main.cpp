@@ -15,7 +15,7 @@ unsigned short avg_happiness;
 unsigned short avg_food;
 unsigned short avg_age;
 unsigned char prez=0;
-unsigned long long timer=0;
+unsigned int prez_deaths=0;
 class person {
   public:
   unsigned short money;
@@ -188,6 +188,9 @@ void tick() {
   } else {
     pop[prez].age=101;
     prez=Elect();
+    tax=20;
+    repression=0;
+    prez_deaths++;
   }
   for (int i=0;i<100;i++) {
     avg_anger+=pop[i].anger;
@@ -235,13 +238,14 @@ void tick() {
     prez=Elect();
     repression=0;
     tax=20;
+    prez_deaths++;
   }
   if (tickcount%2000==0) {
     prez=Elect();
   }
   government president=government(pop[prez]);
   president.govern();
-  if (tickcount%1000==0) {
+  if (tickcount%1000==0 && tickcount<=1000000) { //you can remove the max tickcount check if you want to keep it training forever
   Serial.print("tick: "); Serial.println(tickcount);
   Serial.print("treasury: "); Serial.println(treasury);
   Serial.print("tax: "); Serial.println(tax);
@@ -255,6 +259,8 @@ void tick() {
   Serial.print("money supply: "); Serial.println(money_supply);
   Serial.print("food supply: "); Serial.println(food_supply);
   Serial.print("wants supply: "); Serial.println(wants_supply);
+  Serial.print("president deaths: "); Serial.println(prez_deaths);
+  prez_deaths=0;
   }
   tickcount++;
 }

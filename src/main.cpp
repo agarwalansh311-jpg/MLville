@@ -1,10 +1,10 @@
 #include <Arduino.h>
 unsigned short treasury=2000;
-unsigned long money_supply=50000;
+unsigned long money_supply=10000;
 unsigned short food_supply=1000;
 unsigned short wants_supply=500;
-unsigned short wants_wage=money_supply/50;
-unsigned short food_wage=money_supply/100;
+unsigned short wants_wage=(wants_supply!=0 ? constrain(money_supply*5/(wants_supply*2),1,money_supply/50) : money_supply/150);
+unsigned short food_wage=(food_supply!=0 ? constrain(money_supply*5/(food_supply*2),1,money_supply/50) : money_supply/150);
 unsigned short wants_price=(wants_supply!=0 ? 100000/wants_supply : ~0);
 unsigned short food_price=(food_supply!=0 ? 50000/food_supply : ~0);
 unsigned char tax=20;
@@ -34,8 +34,8 @@ class person {
   }
   person(const person& p) {
     money=constrain(p.money+(random()%21)-10,0,256*256-1);
-    happiness=constrain(p.happiness+(random()%21)-10,0,255);
-    food=constrain(p.food+(random()%21)-10,0,255);
+    happiness=constrain(p.happiness+(random()%21)-10,15,255);
+    food=constrain(p.food+(random()%21)-10,15,255);
     anger=constrain(p.anger+(random()%21)-10,0,255);
     fear=constrain(p.fear+(random()%21)-10,0,255);
     for (int i=0;i<sizeof(weight);i++) {
@@ -69,14 +69,16 @@ class person {
       money_supply=constrain(money_supply-wants_wage,0,~0UL);
     }else if (out[0]<0 && money_supply>food_wage) { //go to work for food
       money=constrain(money+food_wage,0,256*256-1);
-      food_supply=constrain(food_supply+20,0,256*256-1);
+      food_supply=constrain(food_supply+11,0,256*256-1);
       money_supply=constrain(money_supply-food_wage,0,~0UL);
     }
     if (out[1]>0) { //run for office
       g_relations|=1;
     }
-    if (out[2]>0) { //rebel
+    if (out[2]>0 && money>50) { //rebel
       g_relations|=2;
+      money-=50;
+      money_supply=constrain(money_supply+50,0,~0UL);
     } else {
       g_relations&=~2;
     }
@@ -124,7 +126,7 @@ class government:public person {
       w++;
     }
     if (out[0]>1L<<17 || out[0]<-(1L<<17)) { //people want to go to work/low treasury
-      tax=constrain(tax+5*out[0]/abs(out[0]),0,255);
+      tax=constrain(tax+5*out[0]/abs(out[0]),10,40);
     }
     if (out[2]>0) { //people want to rebel
       repression=constrain(repression+10,0,255);
@@ -169,8 +171,8 @@ int Elect() {
   return winner;
 }
 void tick() {
-  wants_wage=money_supply/50;
-  food_wage=money_supply/100;
+  wants_wage=(wants_supply!=0 ? constrain(money_supply*5/(wants_supply*2),1,money_supply/50) : money_supply/150);
+  food_wage=(food_supply!=0 ? constrain(money_supply*5/(food_supply*2),1,money_supply/50) : money_supply/150);
   wants_price=(wants_supply!=0 ? 100000/wants_supply : ~0);
   food_price=(food_supply!=0 ? 50000/food_supply : ~0);
   avg_anger=0;
@@ -181,6 +183,7 @@ void tick() {
   int rnd=random()%365;
   unsigned char rebellion=0;
   if (treasury>repression*20) {
+    money_supply+=repression*20;
     treasury-=repression*20;
   } else {
     pop[prez].age=101;
@@ -207,7 +210,7 @@ void tick() {
     if (rnd==0) {
       pop[i].age++;
     }
-    if (repression>100) {
+    if (repression>150) {
       pop[i].fear=constrain(pop[i].fear+5,0,255);
       pop[i].anger=constrain(pop[i].anger+5,0,255);
       pop[i].happiness=constrain(pop[i].happiness-5,0,255);
@@ -217,12 +220,8 @@ void tick() {
       pop[i].happiness=constrain(pop[i].happiness-5,0,255);
     }
     if (pop[i].happiness>150) {
-      pop[i].anger=constrain(pop[i].anger-5,0,255);
-      pop[i].fear=constrain(pop[i].fear-5,0,255);
-    }
-    if (pop[i].money>1000) {
-      pop[i].happiness=constrain(pop[i].happiness+5,0,255);
-      pop[i].fear=constrain(pop[i].fear-5,0,255);
+      pop[i].anger=constrain(pop[i].anger-10,0,255);
+      pop[i].fear=constrain(pop[i].fear-10,0,255);
     }
     pop[i].food=constrain(pop[i].food-5,0,255);
   }
@@ -234,9 +233,10 @@ void tick() {
   if (rebellion>50) {
     pop[prez].age=101;
     prez=Elect();
+    repression=0;
+    tax=20;
   }
-  if (millis()-timer>=86400000ULL) {
-    timer=millis();
+  if (tickcount%2000==0) {
     prez=Elect();
   }
   government president=government(pop[prez]);

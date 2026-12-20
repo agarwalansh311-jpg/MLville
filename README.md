@@ -1,3 +1,6 @@
+If you wish to run it without a microcontroller, use the link https://wokwi.com/projects/483857638313247745.
+Just know that the link is much slower and for quick results you should use a real esp32.
+
 The code is meant to be a simulation of a small 'country'.
 It has 100 'citizens'.
 Each citizen is 90 bytes in size and has 18 neurons with 1 hidden layer.
@@ -20,5 +23,3 @@ My tests show that over time the production hits the ceiling with feeling at con
 My results showed an average age hovering between 50 and 60, maximum production, a money supply with plenty of money (131k on my check), noone running for president, a tax rate of 20 and repression near 100, a happiness near 150 or 160, an anger and fear near 70, and a fluctuating treasury.
 
 Feel free to read the code even without coding knowledge, hopefully the comments will allow you to get a proper understand of it.
-If you wish to run it without a microcontroller, use the link https://wokwi.com/projects/483857638313247745.
-Just know that the link is much slower and for quick results you should use a real esp32.

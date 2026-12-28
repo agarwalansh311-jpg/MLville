@@ -1,0 +1,23 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "type": "shell",
+      "label": "Compile with g++ for windows",
+      "command": "C:\\Users\\onkaar\\Desktop\\Codes\\New folder\\Dev-Cpp\\TDM-GCC-64\\bin\\g++",
+      "args": [
+        "-O2",
+        "-static",
+        "-static-libgcc",
+        "-static-libstdc++",
+        "${file}",
+        "-o",
+        "${fileDirname}\\PC_version.exe"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    }
+  ]
+}

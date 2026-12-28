@@ -1,5 +1,5 @@
-If you wish to run it without a microcontroller, use the link https://wokwi.com/projects/483857638313247745.
-Just know that the link is much slower and for quick results you should use a real esp32.
+If you wish to run it without a microcontroller, use the link https://wokwi.com/projects/483857638313247745 for hardware accuracy or PC_version.exe for quick speed.
+Just know that the link is much slower and for quick results on the same architecture you should use a real esp32.
 
 The code is meant to be a simulation of a small 'country'.
 It has 100 'citizens'.
